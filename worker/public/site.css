@@ -1,3 +1,108 @@
-/* MedLabel's colours. Everything else is in styles.css, which all five apps share. */
-:root { --field: #0f766e; --on-field: #fff; --accent: #0f766e; --mark: #d8f2ed; }
-@media (prefers-color-scheme: dark) { :root { --field: #0b5a54; --accent: #6fd6c8; --mark: #17504a; } }
+/* MedLabel's look: the answer on white at the left, the label it came from on green at the right.
+   What an answer is made of is in styles.css, which all five apps share. */
+@font-face { font-family: "IBM Plex Sans"; src: url(/fonts/ibm-plex-sans-latin-ext.woff2) format("woff2"); font-weight: 400 700; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Sans"; src: url(/fonts/ibm-plex-sans-latin.woff2) format("woff2"); font-weight: 400 700; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Serif"; src: url(/fonts/ibm-plex-serif-latin-ext-400.woff2) format("woff2"); font-weight: 400; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Serif"; src: url(/fonts/ibm-plex-serif-latin-400.woff2) format("woff2"); font-weight: 400; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Serif"; src: url(/fonts/ibm-plex-serif-latin-ext-600.woff2) format("woff2"); font-weight: 600; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Serif"; src: url(/fonts/ibm-plex-serif-latin-600.woff2) format("woff2"); font-weight: 600; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --font: "IBM Plex Sans"; --page: #fff; --ink: #0f211b; --soft: #4a5f57; --line: #c5d3cd;
+  --accent: #0b5a43; --mark: #c9f27b; --on-mark: #0f211b; --button: #0b3b2e;
+  --card: #eef4f1; --card-on: #eaf9cf; --reader: #0b3b2e; --on-reader: #fff; --sheet: #fff; --on-sheet: #15241f; --sweep: #0b5a43;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #14201b; --ink: #e8f0ec; --soft: #a5b8af; --line: #3a4d45; --accent: #a9dcc6; --button: #c9f27b; --on-button: #0f211b;
+    --card: #1d2c26; --card-on: #2d4020; --reader: #082a20; --sheet: #1b2924; --on-sheet: #e8f0ec; --sweep: #c9f27b;
+  }
+}
+
+body { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); }
+#desk { display: flex; flex-direction: column; min-width: 0; padding: 0 clamp(1.125rem, 2.8vw, 2.5rem); }
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.25rem; padding: 1.5rem 0 1.25rem; }
+.bar h1 { font-size: 1.5rem; font-weight: 700; margin-right: auto; }
+#stats { font-size: 0.9375rem; color: var(--soft); }
+main { flex: 1; padding-bottom: 2rem; }
+
+#start h2 { max-width: 18ch; font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem); font-weight: 600; letter-spacing: -0.015em; }
+#start > p { max-width: 34rem; margin: 0.75rem 0 1.25rem; color: var(--soft); }
+.examples button { font-size: 1.125rem; }
+
+#asked { margin-bottom: 1rem; font-size: 1.3125rem; font-weight: 500; text-wrap: pretty; }
+.prose { max-width: 40rem; }
+.prose .lead { font-size: clamp(1.375rem, 1rem + 1.2vw, 2rem); font-weight: 600; line-height: 1.25; letter-spacing: -0.012em; text-wrap: pretty; }
+#copy { margin-bottom: 1.5rem; }
+
+#sources h2 { margin-bottom: 0.625rem; font-size: 1.0625rem; }
+#sources ol { display: grid; gap: 0.625rem; }
+#sources li { padding: 0.875rem 1rem 1rem 2.75rem; background: var(--card); border-radius: 10px; }
+#sources li:is(.on, :focus-within) { background: var(--card-on); }
+#sources .n { position: absolute; left: 1rem; }
+#sources .snippet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 0.25rem; }
+#sources .read { margin-top: 0.625rem; background: var(--page); }
+
+#ask { position: sticky; bottom: 0; z-index: 2; padding: 0.75rem 0 1rem; background: var(--page); }
+.progress { position: absolute; inset: 0 0 auto; border-radius: 2px; }
+.box { display: flex; gap: 0.625rem; align-items: stretch; }
+#question { flex: 1; min-width: 0; padding: 0.75rem 1.125rem; background: var(--page); border: 2px solid var(--button); border-radius: 10px; font-size: 1.125rem; line-height: 1.5; }
+#submit { border-radius: 10px; font-size: 1.125rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.625rem; }
+.controls:not(:has(.pick:not([hidden]))) { display: none; }
+footer { padding: 0 0 1.5rem; font-size: 0.875rem; color: var(--soft); }
+
+#reader { --focus: var(--mark); position: sticky; top: 0; height: 100vh; height: 100dvh; min-width: 0; display: flex; gap: 1.5rem; padding: 1.75rem; background: var(--reader); color: var(--on-reader); }
+#shelf { flex: 1; overflow-y: auto; padding: 0.5rem; }
+#shelf h2 { font-size: 1.625rem; }
+#shelf p { margin: 0.25rem 0 1.25rem; }
+#shelf ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.5rem; padding: 0; list-style: none; }
+#shelf button { width: 100%; min-height: 3.25rem; padding: 0.5rem 0.875rem; text-align: left; background: rgb(255 255 255 / 0.09); border: 0; border-left: 4px solid var(--mark); border-radius: 4px; }
+#shelf button::first-letter { text-transform: uppercase; }
+#shelf button:hover { background: rgb(255 255 255 / 0.18); }
+#shelf button[aria-pressed="true"] { background: var(--mark); color: var(--on-mark); font-weight: 600; }
+
+#contents { position: relative; flex: 0 0 13.5rem; overflow-y: auto; scrollbar-width: thin; }
+.label + .label { margin-top: 1.5rem; }
+.label h2 { padding: 0 0.875rem; font-size: 1.375rem; }
+.label p { padding: 0.25rem 0.875rem 0.5rem; font-size: 0.875rem; opacity: 0.85; }
+.label ul { padding: 0; list-style: none; }
+.label button { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.875rem; align-items: center; text-align: left; line-height: 1.25; background: none; border: 0; border-radius: 6px; }
+.label button span { font-size: 0.875rem; opacity: 0.8; }
+.label button:hover { background: rgb(255 255 255 / 0.12); }
+.label button[aria-current] { background: var(--mark); color: var(--on-mark); font-weight: 600; }
+
+#sheet { --focus: var(--mark); flex: 1; min-width: 0; overflow-y: auto; padding: clamp(1.25rem, 2.6vw, 2.375rem); background: var(--sheet); color: var(--on-sheet); border-radius: 6px; }
+#sheet .of { font-size: 0.9375rem; color: var(--soft); }
+#sheet h2 { margin: 0.125rem 0 1rem; font-size: 1.625rem; }
+.passage { font-family: "IBM Plex Serif", Georgia, serif; font-size: 1.0625rem; line-height: 1.65; white-space: pre-line; }
+.passage mark { padding: 0.1em 0; background: var(--mark); color: var(--on-mark); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+#sheet .key { margin: 1.25rem 0 0.5rem; font-size: 0.875rem; color: var(--soft); }
+#sheet .back { display: none; margin-top: 1rem; }
+
+@media (max-width: 80rem) { #reader { flex-direction: column; gap: 1rem; } #contents { flex: 0 1 auto; max-height: 38%; } #sheet { flex: 1 1 0; } }
+@media (max-width: 56rem) {
+  body { display: block; }
+  #desk { min-height: 100vh; min-height: 100dvh; }
+  .asked #desk { min-height: 0; }
+  #reader { position: static; height: auto; padding: 1.25rem 1.125rem; }
+  #contents { max-height: none; }
+  #sheet { flex: none; overflow: visible; scroll-margin: 1rem; }
+  .asked #ask:not(:focus-within) .controls { display: none; }
+  #sheet .back { display: block; }
+}
+@media (max-width: 34rem) {
+  .bar { padding: 1.125rem 0; }
+  #stats { order: 3; flex-basis: 100%; }
+  .pick { flex: 1 1 100%; justify-content: space-between; }
+  .pick select { flex: 0 1 70%; max-width: none; }
+  .controls .pick { flex: 1 1 45%; }
+  .controls .pick select { flex: 1; }
+  #submit { min-width: 4.5rem; padding-inline: 1rem; }
+}

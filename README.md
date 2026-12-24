@@ -33,6 +33,7 @@ flowchart LR
 - **Questions about the whole index** ("Which drugs...") get at most two passages from any one drug, so the answer can draw on many labels.
 - **Search runs inside Postgres**, in the function `drug_label_chunks_search`. The Worker calls it once per question and drops passages that are too far from the question. If nothing is left, the page says so and no answer is written.
 - **Answers** come from low-cost hosted models on Cloudflare Workers AI and are streamed. They are told to use only the passages found and to cite each one.
+- **The label opens beside the answer.** Each source carries its whole passage, and the page highlights the sentence that shares most with the statement citing it. That match is made by counting words, not by the model.
 
 ## Data source and licence
 
