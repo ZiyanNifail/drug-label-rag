@@ -1,0 +1,3 @@
+/* MedLabel's colours. Everything else is in styles.css, which all five apps share. */
+:root { --field: #0f766e; --on-field: #fff; --accent: #0f766e; --mark: #d8f2ed; }
+@media (prefers-color-scheme: dark) { :root { --field: #0b5a54; --accent: #6fd6c8; --mark: #17504a; } }

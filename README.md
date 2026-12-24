@@ -1,119 +1,92 @@
-# MedLabel RAG: grounded Q&A over FDA drug labels
+# MedLabel: ask FDA drug labels
 
-Ask plain-English questions about official FDA drug labeling and get answers that cite the exact label section they came from. Built for pharmacy, telehealth and health-tech teams that need answers they can audit, not a chatbot that guesses.
+Ask a question about a medicine and get an answer from its official FDA label, with a link to the label and the exact section each statement came from.
 
-> "Can I take ibuprofen with warfarin?" → an answer that quotes the NSAID bleeding warning, with links to both labels on DailyMed.
+**Live:** https://medlabel.ziyannifail1011.workers.dev
 
-![stack](https://img.shields.io/badge/FastAPI-Claude-0f766e) ![stack](https://img.shields.io/badge/Supabase-pgvector-3ecf8e) ![license](https://img.shields.io/badge/license-MIT-blue)
-
-## What it shows
-
-| Technique | Where |
-|---|---|
-| **Section-aware chunking** with contextual headers (`Brand (generic) \| Section`) so chunks never mix a dose with a warning | `app/sources.py` → `chunk_label` |
-| **Query-aware metadata filtering**: detects which drugs a question names and retrieves per drug, so interaction questions see both labels | `app/engine.py` → `DrugLabelEngine.retrieve` |
-| **Grounded generation with citations** and a prompt-injection guard on retrieved text | `app/rag.py` |
-| **Streaming answers** over server-sent events | `POST /api/ask/stream` |
-| **Idempotent ingestion** on a schedule in GitHub Actions (openFDA refreshes weekly) | `.github/workflows/ingest.yml` |
-| **Swappable infrastructure**: Supabase pgvector by default, Qdrant or in-memory by one env var; any OpenAI-compatible embedding API | `app/store.py`, `app/embeddings.py` |
-
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph Ingestion [GitHub Actions, weekly]
-        A[openFDA drug label API] --> B[Section-aware chunker]
-        B --> C[Embeddings API<br/>Voyage / OpenAI / Gemini]
-        C --> D[(Supabase Postgres<br/>pgvector + HNSW)]
-    end
-    subgraph Serving [Render web service]
-        U[Browser UI] --> F[FastAPI]
-        F -->|detect drugs, embed query| D
-        D -->|top-k chunks| F
-        F -->|sources + question| G[Claude]
-        G -->|cited answer, streamed| U
-    end
-```
-
-## Tech stack
-
-Python 3.12 · FastAPI · Anthropic Claude (`claude-sonnet-5-5`, configurable) · Voyage AI embeddings (or OpenAI / Gemini) · Supabase Postgres + pgvector · Docker · Render · GitHub Actions · pytest
-
-## Data source and licence
-
-- **openFDA Drug Labeling API** (`https://api.fda.gov/drug/label.json`), built from the FDA's Structured Product Labeling files.
-- openFDA data is dedicated to the public domain under **CC0 1.0** ([open.fda.gov/license](https://open.fda.gov/license/)). Commercial reuse is allowed. This project is not affiliated with or endorsed by the FDA.
-- No API key is needed for light use; set `OPENFDA_API_KEY` for higher daily limits.
-
-## Deploy it (all cloud, free tiers)
-
-1. **Database**: create a free [Supabase](https://supabase.com) project. Copy the *transaction pooler* connection string (Project Settings → Database). The app creates the `vector` extension, table and indexes on first run.
-2. **Keys**: get an [Anthropic API key](https://console.anthropic.com) and a [Voyage AI](https://www.voyageai.com) key (or use OpenAI / Gemini embeddings, see `.env.example`).
-3. **Index the labels**: in your GitHub repo add secrets `EMBED_API_KEY` and `DATABASE_URL`, then run **Actions → Ingest drug labels → Run workflow**. About 40 drugs index in a few minutes.
-4. **Serve**: on [Render](https://render.com) choose *New → Blueprint*, pick this repo (it reads `render.yaml`), and fill in `ANTHROPIC_API_KEY`, `EMBED_API_KEY` and `DATABASE_URL`.
-5. Open the Render URL and ask away.
-
-The same Docker image also runs on Railway, Fly.io, Google Cloud Run or Azure Container Apps.
-
-## Run locally (optional)
-
-```bash
-cp .env.example .env          # fill in keys
-pip install -r requirements.txt
-python -m app.ingest --drugs metformin,ibuprofen,warfarin
-uvicorn app.main:app --reload # http://localhost:8000
-```
-
-No keys yet? `EMBED_PROVIDER=hash LLM_PROVIDER=echo VECTOR_STORE=memory` runs the whole pipeline offline (useful for UI work).
-
-## API
-
-| Method | Path | Body | Returns |
-|---|---|---|---|
-| `POST` | `/api/ask` | `{"question": "...", "filters": {"drug": "warfarin", "section": "Warnings"}}` | `{"answer", "sources": [...]}` |
-| `POST` | `/api/ask/stream` | same | SSE events: `sources`, `token`, `done` |
-| `GET` | `/api/options/drug` | | indexed drug names |
-| `GET` | `/api/stats` | | number of indexed chunks |
-| `GET` | `/docs` | | interactive OpenAPI docs |
-
-## Example questions
+It covers 40 widely used generics, prescription and over the counter. Questions to try:
 
 - What is the boxed warning for metformin?
 - Can I take ibuprofen with warfarin?
-- What is the maximum daily dose of acetaminophen for adults?
-- Which of the indexed drugs should be avoided in severe kidney impairment?
+- What is the maximum daily dose of acetaminophen?
+- Which drugs in the index are contraindicated in pregnancy?
 
-## Configuration
+This is a demo of retrieval over public documents. It is **not medical advice**: check with a pharmacist or doctor.
 
-All settings are environment variables; see [`.env.example`](.env.example). Key ones: `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `EMBED_BASE_URL`, `EMBED_MODEL`, `EMBED_DIM`, `VECTOR_STORE`, `DATABASE_URL`, `TOP_K`, `RATE_LIMIT_PER_MINUTE`.
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph weekly [GitHub Actions, weekly, Python]
+        A[openFDA drug label API] --> B[Split by label section] --> C[Embed with bge-m3]
+    end
+    C --> D[(Postgres with pgvector)]
+    subgraph worker [Cloudflare Worker, TypeScript]
+        U[Page] --> W[Embed the question] --> S[One SQL search] --> M[Hosted language model] --> U
+    end
+    S <--> D
+```
+
+- **One label per drug.** openFDA holds hundreds of labels for a common generic. Ingestion takes the ten newest under the drug's exact name and picks a single-ingredient label, in the form most of them have (tablets rather than eye drops), sold under the drug's own name where a recent one exists.
+- **One section at a time.** A passage never mixes a dose with a warning, and starts with the drug and section it belongs to. Text that openFDA repeats in a parent section is indexed once.
+- **Drugs are recognised by name.** "Can I take Advil with Coumadin?" searches the ibuprofen and warfarin labels, with an equal share of passages from each, for up to four drugs. The other names come from a hand-written list in `app/sources.py`.
+- **Questions about the whole index** ("Which drugs...") get at most two passages from any one drug, so the answer can draw on many labels.
+- **Search runs inside Postgres**, in the function `drug_label_chunks_search`. The Worker calls it once per question and drops passages that are too far from the question. If nothing is left, the page says so and no answer is written.
+- **Answers** come from low-cost hosted models on Cloudflare Workers AI and are streamed. They are told to use only the passages found and to cite each one.
+
+## Data source and licence
+
+- [openFDA drug labeling API](https://open.fda.gov/apis/drug/label/), built from the FDA's Structured Product Labeling files. Source links go to [DailyMed](https://dailymed.nlm.nih.gov/).
+- openFDA data is dedicated to the public domain under [CC0 1.0](https://open.fda.gov/license/). This project is not affiliated with or endorsed by the FDA.
+- No key is needed. An `OPENFDA_API_KEY` raises the daily limit.
+
+## Set it up yourself
+
+You need a [Supabase](https://supabase.com) project, a [Cloudflare](https://dash.cloudflare.com) account and Node 24.
+
+1. **Database.** Run `db/schema.sql` in the Supabase SQL editor. It creates the table, the read functions the site uses, and a role named `rag_ingest` that can write to this table only. Give that role a login and a password of your own:
+   `alter role rag_ingest login password '...';`
+2. **Index.** Add these repository secrets on GitHub, then run the workflow "Update the index" from the Actions tab. It also runs every Monday at 03:00 UTC. GitHub pauses scheduled workflows in a public repository after 60 days without a commit; the Actions tab then shows a button to turn them on again.
+   - `DATABASE_URL`: the session pooler connection string (port 5432) for `rag_ingest`, in the form `postgresql://rag_ingest.<project-ref>:<password>@<pooler host>:5432/postgres`
+   - `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`: the token needs the "Workers AI: Read" permission
+   - `OPENFDA_API_KEY`: optional
+3. **Site.** Put your project's address in `SUPABASE_URL` in `worker/wrangler.jsonc`, then:
+
+   ```bash
+   cd worker
+   npm ci
+   npx wrangler secret put SUPABASE_KEY   # the publishable key, not the secret one
+   npm run deploy
+   ```
+
+To run it on your own machine, copy `.env.example` to `.env` for ingestion and `worker/.dev.vars.example` to `worker/.dev.vars` for the site:
+
+```bash
+pip install -r requirements.txt
+python -m app.ingest --drugs metformin,ibuprofen,warfarin
+cd worker && npm run dev   # uses your Cloudflare account for the models
+```
+
+A run with `--drugs` adds or refreshes those drugs only. A full run makes the index match the list in `app/sources.py`, so a drug that is not in the list is removed again: add it there to keep it. If openFDA has no usable label for a drug, the run saves the others, removes nothing and fails with the drug's name.
 
 ## Tests
 
 ```bash
-pip install -r requirements-dev.txt
-pytest -q                     # offline; set TEST_DATABASE_URL to also test pgvector
+pip install -r requirements-dev.txt && pytest -q
+cd worker && npm ci && npm run check && npm test
 ```
 
-CI runs the suite against a real pgvector Postgres service on every push.
+Both run offline. The Worker tests apply `db/schema.sql` to an in-memory Postgres and search it. Set `TEST_DATABASE_URL` to an empty Postgres with pgvector to test the Python storage code against a real one, as CI does.
 
-## Project layout
+## Limits
 
-```
-app/
-  sources.py     openFDA client + section-aware chunker
-  engine.py      drug detection + filtered retrieval
-  rag.py         prompt, citations, streaming
-  store.py       pgvector / Qdrant / in-memory adapters
-  embeddings.py  OpenAI-compatible embeddings client
-  llm.py         Claude client (Anthropic SDK)
-  web.py, main.py, static/index.html
-tests/
-```
+- Answers are written by a small language model and can be wrong or leave something out. Read the linked label section before relying on one.
+- Each drug has one label, usually a recent one from a generic maker or repackager. Other strengths, forms and brands can differ, and for drugs sold both ways the label may be the over-the-counter or the prescription one.
+- Answers to questions about the whole index rest on the closest passages, not on a check of every label.
+- A drug is recognised by its generic name or a listed brand, spelled correctly. Brands that combine several drugs are not in the list.
+- A question that names a drug searches that drug's label only. "Which drugs interact with warfarin?" is answered from the warfarin label.
+- Clinical studies, pharmacokinetics (such as half-life) and package pictures are not indexed.
 
-## Limitations
+## Licence
 
-Labels are summarised by a language model and can be misread. This is a demo of retrieval engineering, **not medical advice**; always confirm with a pharmacist or doctor. Only the latest label per generic name is indexed by default.
-
-## License
-
-MIT for the code. Label data is CC0 from openFDA.
+MIT for the code. The fonts in `worker/public/fonts` have their own licence, included there. Label data is CC0 from openFDA.
