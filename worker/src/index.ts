@@ -24,7 +24,11 @@ End with this line on its own, translated when the question is not in English: "
     });
     return relevant(hits, RELEVANCE_FLOOR);
   },
-  card: ({ metadata: m }) => ({ drug: m.drug, section: m.section, manufacturer: m.manufacturer, effective_time: m.effective_time }),
+  /** The page shows the whole passage in its label reader, without the header line that helps search. */
+  card: ({ content, metadata: m }) => ({
+    drug: m.drug, section: m.section, manufacturer: m.manufacturer, effective_time: m.effective_time,
+    passage: content.slice(content.indexOf("\n") + 1).trim(),
+  }),
   /** People ask about Advil; the label says ibuprofen. */
   context: ({ content, metadata: { drug, aliases, strength } }) => [
     content,
