@@ -2,7 +2,7 @@
 
 Ask a question about a medicine and get an answer from its official FDA label, with a link to the label and the exact section each statement came from.
 
-**Live:** https://medlabel.ziyannifail1011.workers.dev
+**Live:** https://medlabel.nifail-rag.workers.dev
 
 It covers 40 widely used generics, prescription and over the counter. Questions to try:
 
