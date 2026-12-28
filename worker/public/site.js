@@ -41,6 +41,11 @@ export function asked() {
   kit.$("sheet").hidden = true;
 }
 
+export function reset() {
+  asked();
+  kit.$("shelf").hidden = !kit.$("shelf").querySelector("li");
+}
+
 export function changed(state, { done }) {
   const fresh = state.sources ?? [];
   if (fresh !== sources) {
