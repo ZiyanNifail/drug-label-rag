@@ -16,6 +16,7 @@ When a label counts a dose in tablets, caplets or capsules, always give the stre
 The sources are the passages that match the question best, not every label in the index. When asked which drugs share a property, say that the list covers only the labels you were given.
 End with this line on its own, translated when the question is not in English: "This is not medical advice. Check with a pharmacist or doctor."`,
   filters: ["drug", "section"],
+  daily: { name: "medlabel", visitor: 15, site: 80 },
   async retrieve(env, question, filters) {
     const [vector] = await embedTexts(env, [question]);
     // The SQL function also reads the question, to find the drugs it names.
